@@ -246,7 +246,6 @@ document.addEventListener('change',e=>{
  {let why='',key='';
   if(t.name==='rf'&&t.checked){why=D.REDFLAGS[+t.value];key='rf'+t.value}
   else if(t.type==='radio'&&t.name.startsWith('q_')){const q=D.QUESTIONS.find(x=>x[0]===t.name);const o=q&&q[2].find(x=>x[0]===+t.value);if(o&&o[1]==='紅'){why=q[1]+'：'+o[2];key=t.name}}
-  else if(t.id==='temp'){const v=parseFloat(t.value);if(!isNaN(v)&&v>=38){why='體溫 '+v.toFixed(1)+' °C';key='temp'}}
   if(why&&!alarmSeen.has(key)){alarmSeen.add(key);showAlarm(why)}}
  if(t.type==='radio'){const id=t.name==='tx'?'g_tx':t.name==='dq'?'g_dq':'w_'+t.name;if(!(t.name==='q_other'&&t.value!=='0'))collapse(id)}
 });
@@ -346,26 +345,25 @@ function block(id){const[s,p,title,bul]=D.EDU[id];return `<div class="blk"><h3>$
 function render(ans,rf,t,tx,drugs){
  let worst=0;const hits=[];
  D.QUESTIONS.forEach(([id,label,opts,edus])=>{const s=ans[id];if(!s)return;const o=opts.find(x=>x[0]===s);const lv=L[o[1]]||0;worst=Math.max(worst,lv);hits.push({id,label,s,lv,text:o[2],edus})});
- const fever=!isNaN(t)&&t>=38;if(fever)worst=3;if(rf.length)worst=3;
+ if(rf.length)worst=3; // 體溫只記錄，不判燈號
  const cls=['g','g','y','r'][worst],name=['','綠燈','黃燈','紅燈'][worst];
  let msg='';
  if(worst===0)msg=`<div class="light g"><div class="big"><div class="dot"></div><h1>目前沒有回報不舒服</h1></div><p>請持續觀察，有新的症狀時再填寫一次。</p></div>`;
  else{
-  const why=[];if(rf.length)rf.forEach(i=>why.push(`<li><span class="tag r">紅</span>${esc(D.REDFLAGS[i])}</li>`));if(fever)why.push(`<li><span class="tag r">紅</span>體溫 ${t.toFixed(1)}°C</li>`);
+  const why=[];if(rf.length)rf.forEach(i=>why.push(`<li><span class="tag r">紅</span>${esc(D.REDFLAGS[i])}</li>`));
   hits.slice().sort((a,b)=>b.lv-a.lv).forEach(h=>why.push(`<li><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}：${esc(h.text)}</li>`));
   const head=worst===3?'請立即前往急診':worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
   msg=`<div class="light ${cls}"><div class="big"><div class="dot" aria-hidden="true"></div><div><div class="note">您的結果：${name}</div><h1>${head}</h1></div></div>${worst===3?'<p>就醫時請主動告知：「我正在接受癌症治療」，並攜帶目前使用的藥物清單。</p>':''}<ul>${why.join('')}</ul></div>`;
  }
  let edu='';const seen=new Set();
  const list=hits.slice().sort((a,b)=>b.lv-a.lv);
- if(fever&&!ans.q_fever)list.unshift({id:'q_fever',label:'發燒',lv:3,s:3,edus:['E_wbc','E_wbc_er']});
  list.forEach(h=>{
   const ids=eduList(h.edus,h.s,tx);const parts=ids.map(x=>{if(x===null)return '<p>單張沒有這項症狀的照護內容，其他照護請洽醫護人員。</p>';if(seen.has(x))return '';seen.add(x);return block(x)}).join('');
   if(!parts.trim())return;
   edu+=`<details class="edu" ${h.lv>=2?'open':''}><summary><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}</summary><div class="in">${parts}</div></details>`;
  });
  drugs.forEach(k=>{const[p,bul]=D.DRUG_EDU[k];const n=D.DRUGS.find(d=>d[0]===k)[1];edu+=`<details class="edu"><summary>用藥指導：${esc(n)}</summary><div class="in"><div class="blk"><ul>${bul.map(b=>`<li>${esc(b)}</li>`).join('')}</ul><div class="src">出處：${esc(D.SRC[k])}，第 ${esc(p)} 頁</div></div></div></details>`});
- const trig=[];rf.forEach(i=>trig.push('緊急：'+D.REDFLAGS[i]));if(fever)trig.push('體溫 '+t.toFixed(1));hits.filter(h=>h.lv>=2).sort((a,b)=>b.lv-a.lv).forEach(h=>trig.push(h.label.replace('（0～10 分）','')+' '+h.s+' 級'));
+ const trig=[];rf.forEach(i=>trig.push('緊急：'+D.REDFLAGS[i]));hits.filter(h=>h.lv>=2).sort((a,b)=>b.lv-a.lv).forEach(h=>trig.push(h.label.replace('（0～10 分）','')+' '+h.s+' 級'));
  $('res').innerHTML=msg+(edu?`<h2>給您的衛教</h2>${edu}`:'')+`<p class="note">本評估僅供在家觀察參考，不能取代醫護人員的判斷。</p>`;
  return {light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
 }
