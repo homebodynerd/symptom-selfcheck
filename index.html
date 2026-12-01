@@ -243,15 +243,15 @@ document.addEventListener('change',e=>{
  const w=t.closest('.q,#w_basic');if(w)w.classList.remove('miss');
  if(t.name==='q_other')$('odWrap').classList.toggle('hide',t.value==='0');
  refresh();
- if(!alarmSeen){let why='';
-  if(t.name==='rf'&&t.checked)why=D.REDFLAGS[+t.value];
-  else if(t.type==='radio'&&t.name.startsWith('q_')){const q=D.QUESTIONS.find(x=>x[0]===t.name);const o=q&&q[2].find(x=>x[0]===+t.value);if(o&&o[1]==='紅')why=q[1]+'：'+o[2]}
-  else if(t.id==='temp'){const v=parseFloat(t.value);if(!isNaN(v)&&v>=38)why='體溫 '+v.toFixed(1)+' °C'}
-  if(why)showAlarm(why)}
+ {let why='',key='';
+  if(t.name==='rf'&&t.checked){why=D.REDFLAGS[+t.value];key='rf'+t.value}
+  else if(t.type==='radio'&&t.name.startsWith('q_')){const q=D.QUESTIONS.find(x=>x[0]===t.name);const o=q&&q[2].find(x=>x[0]===+t.value);if(o&&o[1]==='紅'){why=q[1]+'：'+o[2];key=t.name}}
+  else if(t.id==='temp'){const v=parseFloat(t.value);if(!isNaN(v)&&v>=38){why='體溫 '+v.toFixed(1)+' °C';key='temp'}}
+  if(why&&!alarmSeen.has(key)){alarmSeen.add(key);showAlarm(why)}}
  if(t.type==='radio'){const id=t.name==='tx'?'g_tx':t.name==='dq'?'g_dq':'w_'+t.name;if(!(t.name==='q_other'&&t.value!=='0'))collapse(id)}
 });
-let alarmSeen=false;
-function showAlarm(why){alarmSeen=true;$('alarmWhy').textContent=why;$('alarm').classList.remove('hide');$('bEnd').focus()}
+let alarmSeen=new Set();
+function showAlarm(why){$('alarmWhy').textContent=why;$('alarm').classList.remove('hide');$('bEnd').focus()}
 function hideAlarm(){$('alarm').classList.add('hide')}
 $('bGoOn').addEventListener('click',hideAlarm);
 $('bEnd').addEventListener('click',()=>{hideAlarm();finish(collect(),true)});
@@ -370,7 +370,7 @@ function render(ans,rf,t,tx,drugs){
  return {light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
 }
 $('retry').addEventListener('click',send);
-$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;alarmSeen=false;cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
+$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;alarmSeen=new Set();cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
 }
 </script>
 </body>
