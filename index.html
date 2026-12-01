@@ -91,6 +91,17 @@ details.edu .in{padding:0 16px 14px}
 .col .qh>*,.grp.col .gh>*{grid-column:1}
 .col .edit{grid-column:2!important;grid-row:1 / span 2}
 .row2{display:grid;gap:10px;margin-top:12px}
+.hist{list-style:none;margin:0;padding:0}
+.hist>li{border:1.5px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}
+.hist summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px;cursor:pointer;list-style:none;min-height:56px}
+.hist summary::-webkit-details-marker{display:none}
+.hist .dt{font-weight:700;white-space:nowrap}
+.hist .tr{grid-column:2 / 4;font-size:15px;color:var(--mute)}
+.hist .mo{font-size:14px;color:var(--teal);white-space:nowrap}
+.hist details[open] .mo::before{content:"收起"}.hist details:not([open]) .mo::before{content:"看答案"}
+.ans{padding:0 12px 12px}
+.ans dl{margin:0;display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:6px 10px;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
+.ans dt{color:var(--mute)}.ans dd{margin:0}
 @media(max-width:600px){
  .wrap{padding:10px 10px 80px}
  .card{padding:14px 12px;border-radius:14px}
@@ -118,6 +129,16 @@ details.edu .in{padding:0 16px 14px}
 <div class="err" id="eLogin"></div>
 <button type="submit" id="bLogin">開始填寫</button>
 </form>
+</section>
+
+<section id="pHist" class="hide fade">
+<div id="whoBox2"></div>
+<button type="button" id="bNew" style="margin-bottom:12px">開始新的填寫</button>
+<div class="card">
+<h2>您最近的填寫紀錄</h2>
+<p class="note" style="margin:0 0 4px">顯示最近 5 次，點一筆可以看當時的答案。</p>
+<ul class="hist" id="hist"></ul>
+</div>
 </section>
 
 <section id="pForm" class="hide fade">
@@ -175,7 +196,7 @@ const $=id=>document.getElementById(id);
 const short=(t,n=18)=>t.length>n?t.slice(0,n)+'…':t;
 let me=null,cur=null;
 const PAGES=['pLogin','pForm','pConfirm','pResult'];
-function step(n){PAGES.forEach((p,i)=>$(p).classList.toggle('hide',i!==n));['s1','s2','s3','s4'].forEach((s,i)=>$(s).classList.toggle('on',i===n));window.scrollTo(0,0);onScroll()}
+function step(n){$('pHist').classList.add('hide');PAGES.forEach((p,i)=>$(p).classList.toggle('hide',i!==n));['s1','s2','s3','s4'].forEach((s,i)=>$(s).classList.toggle('on',i===n));window.scrollTo(0,0);onScroll()}
 $('rf').innerHTML=D.REDFLAGS.map((t,i)=>`<label class="opt"><input type="checkbox" name="rf" value="${i}">${esc(t)}</label>`).join('')+`<label class="opt"><input type="checkbox" name="rfnone" id="rfnone">以上都沒有</label>`;
 $('tx').innerHTML=TX.map((t,i)=>`<label class="opt"><input type="radio" name="tx" value="${i}">${t}</label>`).join('');
 $('dq').innerHTML=DQ.map((t,i)=>`<label class="opt"><input type="radio" name="dq" value="${i}">${t}</label>`).join('');
@@ -223,8 +244,34 @@ $('fLogin').addEventListener('submit',async e=>{
  let p;try{const r=await fetch(API+'?action=lookup&mrn='+encodeURIComponent(m));p=await r.json();if(!p.ok)throw 0}catch(x){$('eLogin').textContent='目前無法連線，請稍後再試。';b.disabled=false;b.textContent='開始填寫';return}
  b.disabled=false;b.textContent='開始填寫';me={mrn:m,cm:p.managed?p.cm:''};
  $('whoBox').innerHTML=me.cm?`<div class="who">病歷號 ${esc(m)}<b>您的負責個管師：${esc(me.cm)}</b></div>`:`<div class="who">病歷號 ${esc(m)}</div>`;
+ if(me.cm){b.disabled=true;b.textContent='確認中…';const recs=await loadHist(m);b.disabled=false;b.textContent='開始填寫';if(recs.length){showHist(recs);return}}
  step(1);
 });
+async function loadHist(m){try{const r=await fetch(API+'?action=history&mrn='+encodeURIComponent(m));const j=await r.json();return j.ok&&Array.isArray(j.records)?j.records:[]}catch(x){return []}}
+const p2=n=>String(n).padStart(2,'0');
+function fmtTime(v){const d=new Date(v);return isNaN(d)?String(v):`${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`}
+function fmtDate(v){if(!v)return '';if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const d=new Date(v);return isNaN(d)?String(v):`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`}
+function showHist(recs){
+ $('whoBox2').innerHTML=$('whoBox').innerHTML;
+ const TAG={'紅燈':['r','紅'],'黃燈':['y','黃'],'綠燈':['g','綠']};
+ $('hist').innerHTML=recs.map(r=>{
+  const tg=TAG[r.light];const lt=tg?`<span class="tag ${tg[0]}">${tg[1]}</span>${esc(r.light)}`:'沒有回報不舒服';
+  const tr=r.triggers?String(r.triggers):'沒有需要注意的症狀';
+  const rows=[];
+  if(r.redflags)rows.push(['緊急狀況',r.redflags]);
+  rows.push(['體溫',r.temp!==''&&r.temp!=null?r.temp+' °C':'未填']);
+  if(r.last)rows.push(['最近一次治療日期',fmtDate(r.last)]);
+  rows.push(['治療方式',r.tx||'未填']);
+  rows.push(['口服抗癌藥',r.drugs||'未填']);
+  D.QUESTIONS.forEach(([id,label,opts])=>{const v=r.scores?r.scores[id]:'';const lb=label.replace('（0～10 分）','');
+   if(id==='q_pain'){rows.push([lb,r.pain!==''&&r.pain!=null?r.pain+' 分':'未填']);return}
+   const o=v===''||v==null?null:opts.find(x=>x[0]===+v);rows.push([lb,(o?o[2]:'未填')+(id==='q_other'&&r.otherDesc?'（'+r.otherDesc+'）':'')])});
+  return `<li><details><summary><span class="dt">${esc(fmtTime(r.time))}</span><span>${lt}</span><span class="mo"></span><span class="tr">${esc(tr)}</span></summary><div class="ans"><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></details></li>`;
+ }).join('');
+ PAGES.forEach(p=>$(p).classList.add('hide'));$('pHist').classList.remove('hide');
+ ['s1','s2','s3','s4'].forEach((s,i)=>$(s).classList.toggle('on',i===1));window.scrollTo(0,0);onScroll();
+}
+$('bNew').addEventListener('click',()=>step(1));
 function collect(){
  const fd=new FormData($('fSx'));const a=answers();
  const rf=fd.getAll('rf').map(Number),t=parseFloat($('temp').value),tx=fd.get('tx'),dq=fd.get('dq'),drugs=fd.getAll('drug');
