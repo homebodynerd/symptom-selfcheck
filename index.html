@@ -102,6 +102,12 @@ details.edu .in{padding:0 16px 14px}
 .ans{padding:0 12px 12px}
 .ans dl{margin:0;display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);gap:6px 10px;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
 .ans dt{color:var(--mute)}.ans dd{margin:0}
+.alarm{position:fixed;inset:0;z-index:20;background:rgb(34 48 58/.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.alarm .box{background:#fff;border:3px solid var(--r);border-radius:18px;padding:20px 18px;max-width:440px;width:100%;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.alarm h2{color:var(--r);font-size:24px;margin:0 0 8px}
+.alarm .why{background:var(--rb);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:500}
+.alarm .row2{margin-top:14px}
+button.red{background:var(--r)}
 @media(max-width:600px){
  .wrap{padding:10px 10px 80px}
  .card{padding:14px 12px;border-radius:14px}
@@ -181,6 +187,12 @@ details.edu .in{padding:0 16px 14px}
 <button class="ghost" id="again" type="button">重新填寫</button>
 </section>
 </div>
+<div id="alarm" class="alarm hide" role="alertdialog" aria-modal="true" aria-labelledby="alarmT"><div class="box">
+<h2 id="alarmT">請立即撥打 119 或前往急診</h2>
+<p class="why" id="alarmWhy"></p>
+<p style="margin:0">您選的情形需要盡快就醫。就醫時請告知「我正在接受癌症治療」。</p>
+<div class="row2"><button type="button" class="red" id="bEnd">結束填寫，看就醫提醒</button><button type="button" class="ghost" id="bGoOn">我已了解，繼續填寫</button></div>
+</div></div>
 <button type="button" id="toTop" class="hide" aria-label="回到頂端">↑ 回到頂端</button>
 
 <script src="config.js"></script>
@@ -231,8 +243,18 @@ document.addEventListener('change',e=>{
  const w=t.closest('.q,#w_basic');if(w)w.classList.remove('miss');
  if(t.name==='q_other')$('odWrap').classList.toggle('hide',t.value==='0');
  refresh();
+ if(!alarmSeen){let why='';
+  if(t.name==='rf'&&t.checked)why=D.REDFLAGS[+t.value];
+  else if(t.type==='radio'&&t.name.startsWith('q_')){const q=D.QUESTIONS.find(x=>x[0]===t.name);const o=q&&q[2].find(x=>x[0]===+t.value);if(o&&o[1]==='紅')why=q[1]+'：'+o[2]}
+  else if(t.id==='temp'){const v=parseFloat(t.value);if(!isNaN(v)&&v>=38)why='體溫 '+v.toFixed(1)+' °C'}
+  if(why)showAlarm(why)}
  if(t.type==='radio'){const id=t.name==='tx'?'g_tx':t.name==='dq'?'g_dq':'w_'+t.name;if(!(t.name==='q_other'&&t.value!=='0'))collapse(id)}
 });
+let alarmSeen=false;
+function showAlarm(why){alarmSeen=true;$('alarmWhy').textContent=why;$('alarm').classList.remove('hide');$('bEnd').focus()}
+function hideAlarm(){$('alarm').classList.add('hide')}
+$('bGoOn').addEventListener('click',hideAlarm);
+$('bEnd').addEventListener('click',()=>{hideAlarm();finish(collect(),true)});
 function onScroll(){$('toTop').classList.toggle('hide',window.scrollY<500||$('pForm').classList.contains('hide')&&$('pResult').classList.contains('hide'))}
 window.addEventListener('scroll',onScroll,{passive:true});
 $('toTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
@@ -296,11 +318,15 @@ $('fSx').addEventListener('submit',e=>{
 });
 $('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;step(1);const el=$(b.dataset.to);const g=el.closest('.col')||(el.classList.contains('col')?el:null);if(g)expand(g);if(b.dataset.to==='drugQ')expand($('g_dq'));if(b.dataset.to==='tx')expand($('g_tx'));setTimeout(()=>el.scrollIntoView({block:'start'}),30)});
 $('bBack').addEventListener('click',()=>step(1));
-$('bConfirm').addEventListener('click',()=>{
- const c=cur;const drugs=c.dq===0?c.drugs:[];
+$('bConfirm').addEventListener('click',()=>finish(cur,false));
+function finish(c,early){
+ const drugs=c.dq===0?c.drugs:[];
+ const unfinished=early&&(Object.values(c.a).some(v=>v===null)||c.tx===null||c.dq===null);
  const R=render(c.a,c.rf,c.t,c.tx,drugs);step(3);
+ if(unfinished)$('res').insertAdjacentHTML('afterbegin','<p class="note" style="margin:0 0 8px">本次未填完。請先就醫，身體狀況穩定後可以再填寫一次。</p>');
+ if(unfinished)R.triggers='（未填完）'+R.triggers;
  if(me.cm){last={action:'submit',mrn:me.mrn,light:R.light,triggers:R.triggers,temp:isNaN(c.t)?'':c.t.toFixed(1),redflags:c.rf.map(i=>D.REDFLAGS[i]).join('；'),tx:c.tx===null?'':TX[c.tx],last:c.last,drugs:c.dq===null?'':c.dq===0?drugs.map(k=>D.DRUGS.find(d=>d[0]===k)[1]).join('、'):(c.dq===1?'沒有服用':'不確定'),pain:painSet?+$('pain').value:'',otherDesc:c.od,scores:c.a,version:D.VERSION};send()}
-});
+}
 let last=null;
 async function send(){
  const box=$('sendErr');box.classList.add('hide');
@@ -327,7 +353,7 @@ function render(ans,rf,t,tx,drugs){
  else{
   const why=[];if(rf.length)rf.forEach(i=>why.push(`<li><span class="tag r">紅</span>${esc(D.REDFLAGS[i])}</li>`));if(fever)why.push(`<li><span class="tag r">紅</span>體溫 ${t.toFixed(1)}°C</li>`);
   hits.slice().sort((a,b)=>b.lv-a.lv).forEach(h=>why.push(`<li><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}：${esc(h.text)}</li>`));
-  const head=worst===3?(rf.length?'請立即撥打 119 或前往急診':'請立即就醫'):worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
+  const head=worst===3?'請立即撥打 119 或前往急診':worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
   msg=`<div class="light ${cls}"><div class="big"><div class="dot" aria-hidden="true"></div><div><div class="note">您的結果：${name}</div><h1>${head}</h1></div></div>${worst===3?'<p>就醫時請主動告知：「我正在接受癌症治療」，並攜帶目前使用的藥物清單。</p>':''}<ul>${why.join('')}</ul></div>`;
  }
  let edu='';const seen=new Set();
@@ -344,7 +370,7 @@ function render(ans,rf,t,tx,drugs){
  return {light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
 }
 $('retry').addEventListener('click',send);
-$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
+$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;alarmSeen=false;cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
 }
 </script>
 </body>
