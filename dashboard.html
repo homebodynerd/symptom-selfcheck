@@ -79,6 +79,8 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0}
 .form label{display:grid;gap:3px;font-size:14px;color:var(--mute)}
 .form .w{grid-column:1/-1}
 .req{color:var(--r)}
+.cph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+button.small{min-height:36px;padding:2px 12px;font-size:15px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .log{font-size:14px;color:var(--mute);margin:10px 0 0;padding-inline-start:20px}
 .modal{position:fixed;inset:0;background:rgb(34 48 58/.4);display:grid;place-items:center;z-index:20;padding:16px}
@@ -144,8 +146,9 @@ details.spec li{margin:4px 0}
    <li><b>收案條件：</b>A. 化療黃單出現 C1D1 或 C3D1；B. 首次開立口服化療藥或標靶藥（過去 6 個月內沒開過同一藥，換藥也算首次）。兩者都必須是個管收案狀態「待訪視、診斷期、治療期」。同一位病人同時符合 A、B 時只建一份排程。</li>
    <li><b>發送時間點：</b>靜脈化療 C1D1+5 天、C3D1+5 天；口服化療藥或標靶藥於首次開藥後第 14 天、第 30 天。</li>
    <li><b>發送規則：</b>早上 9:00 發簡訊；24 小時內沒填，自動提醒一次；遇國定假日不發，順延到下一個工作日。不設家屬代收。簡訊發送失敗要顯示在後台。</li>
-   <li><b>燈號：</b>由病人填答依分級規則自動判定。紅燈、黃燈要填聯絡方式與處置才能標記已處理；綠燈可批次標記已閱。紅燈超過 4 小時未處理，經過時間以紅字標示。</li>
-   <li><b>狀態：</b>待處理 → 已存檔（處理中）→ 已處理；已處理可改回待處理。每次動作都寫入「處理紀錄」分頁（動作、操作人員、時間）。</li>
+   <li><b>燈號：</b>由病人填答依分級規則自動判定。個管師選擇「處理個管師」後即可標記已處理；綠燈可批次標記已閱。紅燈超過 4 小時未處理，經過時間以紅字標示。</li>
+   <li><b>狀態：</b>待處理 → 已處理；已處理可改回待處理。每次動作都寫入「處理紀錄」分頁（動作、操作人員、處理個管師、處理時間），處理時間由系統自動產生。</li>
+   <li><b>一鍵複製：</b>詳細頁「回報內容」可複製摘要（症狀只列 1 級以上），貼到個管系統；個管系統限制 500 字，超過時提醒。</li>
    <li><b>個管師欄位：</b>清單上的「個管師」為原收案個管師，不可修改；實際處理的人在處理表單選「處理個管師」，兩者都存在「處理紀錄」。</li>
    <li><b>病歷號連結：</b>「個管系統↗」將以病歷號開啟院內個管系統的該病人頁面，網址待資訊室提供。畫面上姓名中間字、手機中間碼遮罩，遮罩在伺服器端完成。</li>
    <li><b>下載：</b>依目前篩選條件匯出，可勾選欄位；每次下載都寫入「下載紀錄」分頁（下載者、時間、筆數、篩選條件）。</li>
@@ -164,8 +167,6 @@ details.spec li{margin:4px 0}
 {
 const API=(window.APP_CONFIG||{}).API_URL||'';
 const SYM=['食慾或體重','噁心','嘔吐','腹瀉','便祕','發燒或感染徵象','疲倦','嘴巴破或痛','手腳麻','手腳掌紅腫痛','皮膚紅疹或指甲周圍','瘀青或出血','水腫','掉髮','疼痛','其他不舒服'];
-const HOW=['電話','簡訊','門診當面','病房訪視','聯絡不到'];
-const ACTS=['衛教居家照護','安排提早回診','轉介主治醫師','建議急診就醫','已於急診或住院','轉介營養師','轉介其他團隊','持續觀察'];
 const H=3600e3;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -249,7 +250,7 @@ function render(){
  }else if(tab==='done'){
   list.sort((a,b)=>(toD(b.proc['處理時間'])||0)-(toD(a.proc['處理時間'])||0));
   h+=`<p class="hint">最近 30 天，也存在 Google Sheet 的「處理紀錄」分頁。</p>`;
-  h+=table(['燈號','病人','個管師','回報時間','處理個管師','處理時間','聯絡方式','處置',''],list.map(i=>`<tr><td class="nw">${lightCell(i)}</td><td>${ptCell(i)}</td><td class="nw">${esc(i.cm)}</td><td class="nw">${fmt(i.time)}</td><td class="nw">${esc(i.proc['處理個管師']||i.proc['處理人']||'')}</td><td class="nw">${fmt(i.proc['處理時間'])}</td><td>${esc(i.proc['聯絡方式'])}</td><td>${esc(i.proc['處置'])}${i.proc['備註']?`<div class="sub">${esc(i.proc['備註'])}</div>`:''}</td><td><button type="button" data-open="${esc(i.id)}">開啟</button></td></tr>`));
+  h+=table(['燈號','病人','個管師','回報時間','處理個管師','處理時間',''],list.map(i=>`<tr><td class="nw">${lightCell(i)}</td><td>${ptCell(i)}</td><td class="nw">${esc(i.cm)}</td><td class="nw">${fmt(i.time)}</td><td class="nw">${esc(i.proc['處理個管師']||i.proc['處理人']||'')}</td><td class="nw">${fmt(i.proc['處理時間'])}</td><td><button type="button" data-open="${esc(i.id)}">開啟</button></td></tr>`));
  }else{
   h+=`<p class="hint">每次下載都會記錄，供個資稽核使用。</p>`;
   h+=table(['下載時間','下載者','筆數','篩選條件','欄位數'],RAW.downloads.slice().sort((a,b)=>(toD(b['下載時間'])||0)-(toD(a['下載時間'])||0)).map(d=>`<tr><td class="nw">${fmt(d['下載時間'])}</td><td class="nw">${esc(d['下載者'])}</td><td class="nw">${esc(d['筆數'])}</td><td>${esc(d['篩選條件'])}</td><td class="nw">${esc(d['欄位數'])}</td></tr>`));
@@ -264,37 +265,48 @@ function openCase(id){
  const last=i.lastSave||{};const pre=k=>i.status==='saved'||i.status==='done'?String(last[k]||''):'';
  const sel=(name,list,v,ph)=>`<select name="${name}"><option value="">${ph}</option>${list.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
  const rep=i.kind==='report';
- const ansH=rep?`<section><h3>回報內容</h3><dl class="kv"><dt>回報時間</dt><dd>${fmt(i.time)}</dd><dt>燈號</dt><dd>${lightCell(i)}</dd><dt>觸發項目</dt><dd>${esc(dash(i.trig))}</dd><dt>體溫</dt><dd>${i.temp!==''&&i.temp!=null?esc(i.temp)+' °C':'未填'}</dd><dt>緊急狀況</dt><dd>${esc(i.rf||'無')}</dd><dt>治療方式</dt><dd>${esc(dash(i.tx))}</dd><dt>最近治療日期</dt><dd>${esc(dash(fmtD(i.last)))}</dd><dt>口服抗癌藥</dt><dd>${esc(dash(i.drugs))}</dd>${i.od?`<dt>其他不舒服</dt><dd>${esc(i.od)}</dd>`:''}</dl>
-  <div class="ans">${SYM.map((s,k)=>{const v=i.ans[k];const lv=v===''||v==null?'':+v;const txt=lv===''?'未填':s==='疼痛'?`${lv} 級（${esc(dash(i.pain))} 分）`:`${lv} 級`;return `<div class="lv${lv}">${esc(s)}</div><div class="lv${lv} nw">${txt}</div>`}).join('')}</div></section>`:'';
+ const sm=rep?summary(i):'';const over=sm.length>LIMIT;
+ const ansH=rep?`<section><h3 class="cph">回報內容<button type="button" class="pri small" id="bCopy">一鍵複製</button><span class="sub ${over?'over':''}" id="cpn">${sm.length} 字${over?`，超過個管系統 ${LIMIT} 字限制`:''}</span></h3><dl class="kv"><dt>回報時間</dt><dd>${fmt(i.time)}</dd><dt>燈號</dt><dd>${lightCell(i)}</dd><dt>觸發項目</dt><dd>${esc(dash(i.trig))}</dd><dt>體溫</dt><dd>${i.temp!==''&&i.temp!=null?esc(i.temp)+' °C':'未填'}</dd><dt>緊急狀況</dt><dd>${esc(i.rf||'無')}</dd><dt>治療方式</dt><dd>${esc(dash(i.tx))}</dd><dt>最近治療日期</dt><dd>${esc(dash(fmtD(i.last)))}</dd><dt>口服抗癌藥</dt><dd>${esc(dash(i.drugs))}</dd>${i.od?`<dt>其他不舒服</dt><dd>${esc(i.od)}</dd>`:''}</dl>
+  <div class="ans">${SYM.map((s,k)=>{const v=i.ans[k];const lv0=v===''||v==null?'':+v;const lv=s==="掉髮"&&lv0===3?2:lv0;/* 掉髮最嚴重仍為黃燈 */const txt=lv0===''?'未填':s==='疼痛'?`${lv0} 級（${esc(dash(i.pain))} 分）`:`${lv0} 級`;return `<div class="lv${lv}">${esc(s)}</div><div class="lv${lv} nw">${txt}</div>`}).join('')}</div></section>`:'';
  const sendH=`<section><h3>本次發送</h3><dl class="kv"><dt>發送時點</dt><dd>${esc(dash(i.point))}</dd><dt>簡訊發送</dt><dd>${fmt(i.sent)||'—'}</dd><dt>提醒時間</dt><dd>${fmt(i.remind)||'—'}</dd><dt>回傳時間</dt><dd>${rep?fmt(i.time):'尚未回填'}</dd>${i.kind==='fail'?`<dt>失敗原因</dt><dd>${esc(dash(i.reason))}</dd>`:''}</dl></section>`;
- const need=(i.light==='r'||i.light==='y')?'<span class="req">＊</span>':'';
  $('sheet').innerHTML=`<div class="hd"><div><h2 id="shTitle">${i.light?`<span class="dot ${i.light}"></span>`:''}${esc(i.p.name||'—')}　<span class="sub">${esc(i.mrn)}</span></h2><div class="sub">${esc(dash(i.p.sex))}・${i.p.age?esc(i.p.age)+' 歲':'—'}・${esc(dash(i.ca))}・${esc(dash(i.p.stage))}　<button type="button" class="link" data-his="${esc(i.mrn)}">開啟個管系統↗</button></div></div><button type="button" data-close>關閉</button></div>
  <section><h3>處方</h3><dl class="kv"><dt>來源</dt><dd>${esc(dash(i.src))}</dd><dt>處方</dt><dd>${esc(dash(i.rx))}</dd>${i.src==='化療黃單'?`<dt>療程</dt><dd>${esc(dash(i.cyc))}（D1：${esc(dash(fmtD(i.d1)))}）</dd>`:`<dt>首次開立</dt><dd>${esc(dash(fmtD(i.d1)))}</dd>`}<dt>個管師</dt><dd>${esc(dash(i.cm))}</dd><dt>手機</dt><dd>${esc(dash(i.p.phone))}</dd></dl></section>
  ${sendH}${ansH}
  <section><h3>處理紀錄</h3>
  <form class="form" id="pf" onsubmit="return false">
   <label><span>處理個管師<span class="req">＊</span></span>${sel('handler',RAW.cms,pre('處理個管師'),'請選擇')}</label>
-  <label><span>聯絡方式${need}</span>${sel('how',HOW,pre('聯絡方式'),'請選擇')}</label>
-  <label class="w"><span>處置${need}</span>${sel('act',ACTS,pre('處置'),'請選擇')}</label>
-  <label class="w">備註<textarea name="memo" rows="3">${esc(pre('備註'))}</textarea></label>
  </form>
- <p class="sub" style="margin:6px 0 0">處理時間與操作人員（右上角「使用者」）由系統自動帶入。</p>
- <div class="btns"><button type="button" id="bSave">存檔</button>${i.status==='done'?'<button type="button" id="bReopen">改回待處理</button>':'<button type="button" class="ok" id="bDone">標記已處理</button>'}</div>
+ <p class="sub" style="margin:6px 0 0">處理時間由系統自動產生；操作人員為右上角「使用者」。</p>
+ <div class="btns">${i.status==='done'?'<button type="button" id="bReopen">改回待處理</button>':'<button type="button" class="ok" id="bDone">標記已處理</button>'}</div>
  <ol class="log">${i.hist.map(h=>`<li>${fmt(h['處理時間'])}　${esc(h['處理人']||'—')}　${esc(h['動作']||'標記已處理')}${h['處理個管師']?'（處理個管師：'+esc(h['處理個管師'])+'）':''}</li>`).join('')||'<li>尚無處理歷程</li>'}</ol>
  </section>`;
  $('drawer').classList.remove('hide');$('sheet').querySelector('[data-close]').focus();
 }
 function closeCase(){$('drawer').classList.add('hide');openId=null}
 
+/* ---------- 一鍵複製（摘要版，貼到個管系統） ---------- */
+const LIMIT=500;
+const fmtF=v=>{const d=toD(v);return d?`${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`:''};
+function summary(i){
+ const L=[`【症狀自評】${fmtF(i.time)} ${i.lightTxt||''}`.trim()];
+ if(i.trig)L.push('觸發：'+i.trig);
+ L.push([i.temp!==''&&i.temp!=null?`體溫 ${i.temp}°C`:'體溫未填',`緊急狀況：${i.rf||'無'}`,i.tx||'治療方式未填',`口服藥：${i.drugs||'未填'}`].join('；'));
+ const sx=[];let miss=0;
+ SYM.forEach((s,k)=>{const v=i.ans[k];if(v===''||v==null){miss++;return}if(+v>=1)sx.push(s==='疼痛'?`疼痛 ${v} 級（${i.pain} 分）`:`${s} ${v} 級`)});
+ L.push('症狀：'+(sx.length?sx.join('、'):'無'));
+ if(i.od)L.push('其他不舒服：'+i.od);
+ L.push(miss?`其餘症狀：無（另有 ${miss} 題未填）`:'其餘症狀：無');
+ return L.join('\n');
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(x){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(y){return false}}}
+
 /* ---------- 寫回 Google Sheet ---------- */
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'寫入失敗');return j}
 function needMe(){if(!$('me').value){toast('請先在右上角選擇「使用者」');$('me').focus();return false}return true}
 async function act(op,btn){
  const i=ITEMS.find(x=>x.id===openId);if(!i||!needMe())return;
- const f=new FormData($('pf'));const v={handler:f.get('handler'),how:f.get('how'),act:f.get('act'),memo:String(f.get('memo')||'').trim()};
+ const f=new FormData($('pf'));const v={handler:f.get('handler')};
  if(op!=='reopen'&&!v.handler){toast('請選擇「處理個管師」');return}
- if(op==='done'&&(i.light==='r'||i.light==='y')&&(!v.how||!v.act)){toast('紅燈、黃燈請先選擇聯絡方式與處置');return}
- if(op==='done'&&i.kind==='noreply'&&!v.how){toast('請選擇聯絡方式');return}
  btn.disabled=true;
  try{await post(Object.assign({action:'handle',op,id:i.id,by:$('me').value},v));toast(op==='save'?'已存檔':op==='done'?'已處理':'已改回待處理');await load(true);if(op==='done')closeCase();else openCase(i.id)}
  catch(x){toast('儲存失敗：'+(x.message||'網路連線問題')+'，請再試一次');btn.disabled=false}
@@ -306,7 +318,7 @@ const COLS=[
  ['來源',i=>i.src],['處方或藥名',i=>i.rx],['療程',i=>i.cyc],['D1 或首次開立日',i=>fmtD(i.d1)],['發送時點',i=>i.point],['簡訊發送時間',i=>fmt(i.sent)],['提醒時間',i=>fmt(i.remind)],
  ['回傳時間',i=>i.kind==='report'?fmt(i.time):''],['燈號',i=>i.lightTxt],['觸發項目',i=>i.trig],['體溫',i=>i.temp],['16 題回答',i=>i.ans?SYM.map((s,k)=>`${s}:${i.ans[k]===''||i.ans[k]==null?'未填':i.ans[k]+'級'}`).join('；'):''],
  ['類別',i=>({report:'已回報',noreply:'未回填',fail:'發送失敗'})[i.kind]],['處理狀態',i=>({todo:'待處理',saved:'已存檔',done:'已處理',none:'免處理'})[i.status]],
- ['處理個管師',i=>i.proc?i.proc['處理個管師']||i.proc['處理人']:''],['聯絡方式',i=>i.proc?i.proc['聯絡方式']:''],['處置',i=>i.proc?i.proc['處置']:''],['備註',i=>i.proc?i.proc['備註']:''],['處理時間',i=>i.proc?fmt(i.proc['處理時間']):'']];
+ ['處理個管師',i=>i.proc?i.proc['處理個管師']||i.proc['處理人']:''],['處理時間',i=>i.proc?fmt(i.proc['處理時間']):'']];
 function openDl(){
  if(!needMe())return;
  const n=ITEMS.filter(pass).length;
@@ -338,7 +350,7 @@ async function load(force){
  try{const r=await fetch(API+'?action=dashboard');const j=await r.json();if(!j.ok)throw new Error(j.error);
   RAW={cms:j.cms||[],patients:j.patients||[],reports:j.reports||[],handled:j.handled||[],sends:j.sends||[],downloads:j.downloads||[]};
   build();
-  fillSel('me',RAW.cms,store('me'));fillSel('fCm',RAW.cms,F.cm);F.cm=$('fCm').value;
+  fillSel('me',RAW.cms,$('me').value||store('me'));fillSel('fCm',RAW.cms,F.cm);F.cm=$('fCm').value;
   fillSel('fCa',Array.from(new Set(ITEMS.map(i=>i.ca).filter(Boolean))).sort(),F.ca);F.ca=$('fCa').value;
   $('stamp').className='stamp';$('stamp').textContent='資料更新時間：'+fmt(new Date())+'（每 2 分鐘自動更新）';
   render();
@@ -357,8 +369,8 @@ document.addEventListener('click',e=>{
   post({action:'handle',op:'done',id:t.dataset.resend,by:$('me').value,handler:$('me').value,how:'簡訊',act:'已更新手機，重新發送'}).then(()=>{toast('已記錄重新發送');load(true)},x=>toast('寫入失敗：'+x.message));return}
  if(t.id==='ackAll'){if(!needMe())return;const L=ITEMS.filter(pass).filter(TABS[2].f);if(!L.length)return;t.disabled=true;
   post({action:'handle',op:'ack',ids:L.map(i=>i.id),by:$('me').value,handler:$('me').value,act:'綠燈已閱'}).then(()=>{toast(`${L.length} 筆已標記已閱`);load(true)},x=>{toast('寫入失敗：'+x.message);t.disabled=false});return}
- if(t.id==='bSave'){act('save',t);return}
  if(t.id==='bDone'){act('done',t);return}
+ if(t.id==='bCopy'){const i=ITEMS.find(x=>x.id===openId);if(!i)return;const sm=summary(i);copyText(sm).then(ok=>toast(ok?(sm.length>LIMIT?`已複製 ${sm.length} 字，超過 ${LIMIT} 字，貼上前請刪減`:`已複製 ${sm.length} 字，可貼到個管系統`):'無法複製，請手動選取文字'));return}
  if(t.id==='bReopen'){act('reopen',t);return}
  if(t.id==='reload'){load(true).then(()=>toast('已重新整理'));return}
  if(t.id==='fClear'){['fCa','fSrc','fFrom','fTo','fQ','fCm'].forEach(x=>$(x).value='');Object.keys(F).forEach(k=>F[k]='');store('cm','');render();return}
