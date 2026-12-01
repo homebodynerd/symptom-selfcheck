@@ -188,7 +188,7 @@ button.red{background:var(--r)}
 </section>
 </div>
 <div id="alarm" class="alarm hide" role="alertdialog" aria-modal="true" aria-labelledby="alarmT"><div class="box">
-<h2 id="alarmT">請立即撥打 119 或前往急診</h2>
+<h2 id="alarmT">請立即前往急診</h2>
 <p class="why" id="alarmWhy"></p>
 <p style="margin:0">您選的情形需要盡快就醫。就醫時請告知「我正在接受癌症治療」。</p>
 <div class="row2"><button type="button" class="red" id="bEnd">結束填寫，看就醫提醒</button><button type="button" class="ghost" id="bGoOn">我已了解，繼續填寫</button></div>
@@ -353,7 +353,7 @@ function render(ans,rf,t,tx,drugs){
  else{
   const why=[];if(rf.length)rf.forEach(i=>why.push(`<li><span class="tag r">紅</span>${esc(D.REDFLAGS[i])}</li>`));if(fever)why.push(`<li><span class="tag r">紅</span>體溫 ${t.toFixed(1)}°C</li>`);
   hits.slice().sort((a,b)=>b.lv-a.lv).forEach(h=>why.push(`<li><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}：${esc(h.text)}</li>`));
-  const head=worst===3?'請立即撥打 119 或前往急診':worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
+  const head=worst===3?'請立即前往急診':worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
   msg=`<div class="light ${cls}"><div class="big"><div class="dot" aria-hidden="true"></div><div><div class="note">您的結果：${name}</div><h1>${head}</h1></div></div>${worst===3?'<p>就醫時請主動告知：「我正在接受癌症治療」，並攜帶目前使用的藥物清單。</p>':''}<ul>${why.join('')}</ul></div>`;
  }
  let edu='';const seen=new Set();
