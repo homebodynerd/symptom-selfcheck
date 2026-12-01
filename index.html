@@ -76,6 +76,20 @@ details.edu .in{padding:0 16px 14px}
 .blk ul{margin:4px 0;padding-inline-start:22px}
 .src{font-size:13px;color:var(--mute)}
 .hide{display:none!important}
+.grp{border-radius:12px}
+.col{cursor:pointer}
+.q.col{padding-block:10px}
+.q.col .opt,.q.col .qn,.q.col #odWrap,.q.col .pv,.q.col input[type=range],.q.col .scale,.q.col #nopain,.q.col>p.note,.grp.col .opt{display:none}
+.col .qh h2,.grp.col p.f{font-size:16px}
+.grp.col{border:1.5px solid var(--line);padding:10px 12px;margin:10px 0;background:#fafaf6}
+.grp.col p.f{margin:0}
+.col .done{font-size:15px;font-weight:700}
+.edit{display:none;margin-inline-start:auto;font-size:14px;color:var(--teal);border:1px solid var(--teal);border-radius:99px;padding:0 10px;line-height:26px;white-space:nowrap}
+.col .edit{display:inline-block}
+.gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.col .qh,.grp.col .gh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center}
+.col .qh>*,.grp.col .gh>*{grid-column:1}
+.col .edit{grid-column:2!important;grid-row:1 / span 2}
 .row2{display:grid;gap:10px;margin-top:12px}
 @media(max-width:600px){
  .wrap{padding:10px 10px 80px}
@@ -121,10 +135,8 @@ details.edu .in{padding:0 16px 14px}
 <input id="temp" type="number" step="0.1" min="34" max="43" inputmode="decimal" placeholder="沒有量可以留空">
 <label class="f" for="last" style="margin-top:14px">最近一次治療日期</label>
 <input id="last" type="date">
-<p class="f" style="margin-top:14px">目前的治療方式</p>
-<div id="tx"></div>
-<p class="f" style="margin-top:14px" id="drugQ">目前有沒有在吃口服抗癌藥？</p>
-<div id="dq"></div>
+<div class="grp" id="g_tx" style="margin-top:14px"><div class="gh"><p class="f">目前的治療方式</p><span class="done" id="d_tx"></span><span class="edit">修改</span></div><div id="tx"></div></div>
+<div class="grp" id="g_dq" style="margin-top:14px"><div class="gh"><p class="f" id="drugQ">目前有沒有在吃口服抗癌藥？</p><span class="done" id="d_dq"></span><span class="edit">修改</span></div><div id="dq"></div></div>
 <div id="drugWrap" class="sub hide"><p class="note" style="margin:0 0 4px">請勾選正在吃的藥（可複選）</p><div id="drug"></div></div>
 </div>
 <h2 style="margin:18px 0 2px">症狀自我檢查</h2>
@@ -160,7 +172,7 @@ const DQ=['有','沒有','不確定'];
 const L={'綠':1,'黃':2,'紅':3};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const short=(t,n=14)=>t.length>n?t.slice(0,n)+'…':t;
+const short=(t,n=18)=>t.length>n?t.slice(0,n)+'…':t;
 let me=null,cur=null;
 const PAGES=['pLogin','pForm','pConfirm','pResult'];
 function step(n){PAGES.forEach((p,i)=>$(p).classList.toggle('hide',i!==n));['s1','s2','s3','s4'].forEach((s,i)=>$(s).classList.toggle('on',i===n));window.scrollTo(0,0);onScroll()}
@@ -169,8 +181,8 @@ $('tx').innerHTML=TX.map((t,i)=>`<label class="opt"><input type="radio" name="tx
 $('dq').innerHTML=DQ.map((t,i)=>`<label class="opt"><input type="radio" name="dq" value="${i}">${t}</label>`).join('');
 $('drug').innerHTML=D.DRUGS.map(([k,n])=>`<label class="opt"><input type="checkbox" name="drug" value="${k}">${esc(n)}</label>`).join('');
 $('qs').innerHTML=D.QUESTIONS.map(([id,label,opts],i)=>{
- if(id==='q_pain') return `<div class="card q" id="w_${id}"><div class="qn">第 ${i+1} 題</div><div class="qh"><h2>疼痛</h2><span class="done" id="d_${id}"></span></div><p class="note" style="margin:0">0 分是不痛，10 分是最痛。請拉到最接近的分數。</p><div class="pv" id="pv">未選</div><input type="range" min="0" max="10" step="1" value="0" id="pain" aria-label="疼痛分數"><div class="scale"><span>0 不痛</span><span>5</span><span>10 劇痛</span></div><button type="button" class="ghost" id="nopain" style="margin-top:10px">沒有疼痛（0 分）</button></div>`;
- return `<fieldset class="card q" id="w_${id}"><legend class="qn">第 ${i+1} 題</legend><div class="qh"><h2>${esc(label)}</h2><span class="done" id="d_${id}"></span></div>${opts.map(([s,,t])=>`<label class="opt"><input type="radio" name="${id}" value="${s}">${esc(t)}</label>`).join('')}${id==='q_other'?'<div id="odWrap" class="hide" style="margin-top:8px"><label class="f" for="od">請簡單描述是什麼不舒服</label><input id="od" type="text" maxlength="200"></div>':''}</fieldset>`;
+ if(id==='q_pain') return `<div class="card q" id="w_${id}"><div class="qn">第 ${i+1} 題</div><div class="qh"><h2>疼痛</h2><span class="done" id="d_${id}"></span><span class="edit">修改</span></div><p class="note" style="margin:0">0 分是不痛，10 分是最痛。請拉到最接近的分數。</p><div class="pv" id="pv">未選</div><input type="range" min="0" max="10" step="1" value="0" id="pain" aria-label="疼痛分數"><div class="scale"><span>0 不痛</span><span>5</span><span>10 劇痛</span></div><button type="button" class="ghost" id="nopain" style="margin-top:10px">沒有疼痛（0 分）</button></div>`;
+ return `<fieldset class="card q" id="w_${id}"><legend class="qn">第 ${i+1} 題</legend><div class="qh"><h2>${esc(label)}</h2><span class="done" id="d_${id}"></span><span class="edit">修改</span></div>${opts.map(([s,,t])=>`<label class="opt"><input type="radio" name="${id}" value="${s}">${esc(t)}</label>`).join('')}${id==='q_other'?'<div id="odWrap" class="hide" style="margin-top:8px"><label class="f" for="od">請簡單描述是什麼不舒服</label><input id="od" type="text" maxlength="200"></div>':''}</fieldset>`;
 }).join('');
 let painSet=false;
 function painScore(v){return v===0?0:v<=3?1:v<=6?2:3}
@@ -179,11 +191,17 @@ function refresh(){
  const a=answers();let n=0;
  D.QUESTIONS.forEach(([id,,opts])=>{const v=a[id];const d=$('d_'+id);if(v===null){d.textContent='';return}n++;
   d.textContent=id==='q_pain'?`✓ 已選：${$('pain').value} 分`:`✓ 已選：${short(opts.find(o=>o[0]===v)[2])}`});
+ const fd=new FormData($('fSx'));const tx=fd.get('tx'),dq=fd.get('dq');$('d_tx').textContent=tx===null?'':'✓ '+TX[+tx];$('d_dq').textContent=dq===null?'':'✓ '+DQ[+dq];
  $('pn').textContent=n;$('pb').style.width=(n/16*100)+'%';
 }
+const ORDER=()=>['g_tx','g_dq'].concat(D.QUESTIONS.map(([id])=>'w_'+id));
+function isDone(id){const fd=new FormData($('fSx'));if(id==='g_tx')return fd.get('tx')!==null;if(id==='g_dq')return fd.get('dq')!==null;if(id==='w_q_pain')return painSet;return fd.get(id.slice(2))!==null}
+function collapse(id){const el=$(id);el.classList.add('col');setTimeout(()=>{const o=ORDER();const i=o.indexOf(id);const nxt=o.slice(i+1).find(x=>!isDone(x))||o.find(x=>!isDone(x));const t=nxt?$(nxt):$('bSx');t.scrollIntoView({behavior:'smooth',block:nxt?'start':'center'})},250)}
+function expand(el){el.classList.remove('col')}
+document.addEventListener('click',e=>{const c=e.target.closest('.col');if(c){e.preventDefault();expand(c)}},true);
 function setPain(v){$('pain').value=v;painSet=true;$('pv').textContent=v+' 分';$('w_q_pain').classList.remove('miss');refresh()}
 $('pain').addEventListener('input',e=>setPain(+e.target.value));
-$('nopain').addEventListener('click',()=>setPain(0));
+$('nopain').addEventListener('click',()=>{setPain(0);collapse('w_q_pain')});
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='rfnone'&&t.checked) document.querySelectorAll('input[name=rf]').forEach(x=>x.checked=false);
@@ -192,6 +210,7 @@ document.addEventListener('change',e=>{
  const w=t.closest('.q,#w_basic');if(w)w.classList.remove('miss');
  if(t.name==='q_other')$('odWrap').classList.toggle('hide',t.value==='0');
  refresh();
+ if(t.type==='radio'){const id=t.name==='tx'?'g_tx':t.name==='dq'?'g_dq':'w_'+t.name;if(!(t.name==='q_other'&&t.value!=='0'))collapse(id)}
 });
 function onScroll(){$('toTop').classList.toggle('hide',window.scrollY<500||$('pForm').classList.contains('hide')&&$('pResult').classList.contains('hide'))}
 window.addEventListener('scroll',onScroll,{passive:true});
@@ -222,13 +241,13 @@ $('fSx').addEventListener('submit',e=>{
   ['w_rf','緊急狀況',c.rf.length?c.rf.map(i=>D.REDFLAGS[i]).join('；'):(c.rfnone?'以上都沒有':'未勾選')],
   ['temp','體溫',isNaN(c.t)?'未填':c.t.toFixed(1)+' °C'],
   ['last','最近一次治療日期',c.last||'未填'],
-  ['tx','治療方式',c.tx===null?'未填':TX[c.tx]],
+  ['g_tx','治療方式',c.tx===null?'未填':TX[c.tx]],
   ['drugQ','口服抗癌藥',drugTxt]
  ].concat(D.QUESTIONS.map(([id,label,opts])=>['w_'+id,label.replace('（0～10 分）',''),id==='q_pain'?$('pain').value+' 分':opts.find(o=>o[0]===c.a[id])[2]+(id==='q_other'&&c.od?'（'+c.od+'）':'')]));
  $('sum').innerHTML=items.map(([to,k,v])=>`<li><div><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div><button type="button" class="ghost small" data-to="${to}">修改</button></li>`).join('');
  step(2);
 });
-$('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;step(1);const el=$(b.dataset.to);setTimeout(()=>el.scrollIntoView({block:'start'}),30)});
+$('sum').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;step(1);const el=$(b.dataset.to);const g=el.closest('.col')||(el.classList.contains('col')?el:null);if(g)expand(g);if(b.dataset.to==='drugQ')expand($('g_dq'));if(b.dataset.to==='tx')expand($('g_tx'));setTimeout(()=>el.scrollIntoView({block:'start'}),30)});
 $('bBack').addEventListener('click',()=>step(1));
 $('bConfirm').addEventListener('click',()=>{
  const c=cur;const drugs=c.dq===0?c.drugs:[];
@@ -278,7 +297,7 @@ function render(ans,rf,t,tx,drugs){
  return {light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
 }
 $('retry').addEventListener('click',send);
-$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));refresh();step(0)});
+$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
 }
 </script>
 </body>
