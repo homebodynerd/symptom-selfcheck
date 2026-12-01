@@ -108,6 +108,18 @@ details.edu .in{padding:0 16px 14px}
 .alarm .why{background:var(--rb);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:500}
 .alarm .row2{margin-top:14px}
 button.red{background:var(--r)}
+.hosp{font-size:15px;font-weight:700;color:var(--teal);letter-spacing:.06em;margin:0 0 2px}
+.priv{font-size:14px;color:var(--mute);background:#fafaf6;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 12px;line-height:1.55}
+.who2{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap}
+button.redoBtn{width:auto;min-height:40px;padding:0 12px;font-size:15px}
+.alarm.redo .box{border-color:var(--teal)}.alarm.redo h2{color:var(--ink)}
+.go{background:var(--mint);border:2px solid var(--teal);border-radius:18px;padding:18px 16px;margin-bottom:14px;text-align:center}
+.go h2{font-size:22px;margin:0 0 4px}.go p{margin:0 0 14px;color:var(--mute)}
+.go button{min-height:60px;font-size:20px}
+details.more{background:#fff;border:1px solid var(--line);border-radius:14px}
+details.more>summary{padding:14px 16px;cursor:pointer;color:var(--mute);font-size:16px;min-height:52px}
+details.more[open]>summary{color:var(--ink);font-weight:700}
+details.more .in{padding:0 12px 10px}
 @media(max-width:600px){
  .wrap{padding:10px 10px 80px}
  .card{padding:14px 12px;border-radius:14px}
@@ -123,6 +135,7 @@ button.red{background:var(--r)}
 <div class="steps"><span id="s1" class="on">1 登入</span><span id="s2">2 填寫</span><span id="s3">3 確認</span><span id="s4">4 結果</span></div>
 
 <section id="pLogin" class="fade">
+<p class="hosp">台大癌醫中心分院</p>
 <h1>症狀自我評估</h1>
 <div class="card">
 <p style="margin-top:0">請依您<b>最近幾天</b>的感覺回答，大約 3 分鐘。</p>
@@ -130,21 +143,22 @@ button.red{background:var(--r)}
 <p class="note" style="margin-bottom:0">本評估依院內衛教單張整理，僅供在家觀察參考，不能取代醫護人員的判斷。</p>
 </div>
 <form id="fLogin" class="card" novalidate>
-<label class="f" for="mrn">請輸入病歷號</label>
-<input id="mrn" type="text" autocomplete="off" autocapitalize="characters" placeholder="例如 A999999">
-<div class="err" id="eLogin"></div>
+<label class="f" for="mrn">請輸入身分證字號或病歷號</label>
+<input id="mrn" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="例如 A123456789 或 A999999" aria-describedby="mrnHint eLogin">
+<p class="note" id="mrnHint" style="margin:6px 0 0">身分證字號 10 碼（居留證亦可），或病歷號 7 碼。</p>
+<div class="err" id="eLogin" role="alert"></div>
+<p class="priv">個人資料蒐集說明：台大癌醫中心分院為提供癌症治療期間的照護，會蒐集您輸入的身分證字號或病歷號，以及本次填寫的症狀內容。</p>
 <button type="submit" id="bLogin">開始填寫</button>
 </form>
 </section>
 
 <section id="pHist" class="hide fade">
 <div id="whoBox2"></div>
-<button type="button" id="bNew" style="margin-bottom:12px">開始新的填寫</button>
-<div class="card">
-<h2>您最近的填寫紀錄</h2>
-<p class="note" style="margin:0 0 4px">顯示最近 5 次，點一筆可以看當時的答案。</p>
+<div class="go"><h2>今天的症狀自我評估</h2><p>請依最近幾天的感覺回答，大約 3 分鐘。</p><button type="button" id="bNew">開始填寫 →</button></div>
+<details class="more" id="histBox"><summary>查看您最近 5 次的填寫紀錄 ▾</summary><div class="in">
+<p class="note" style="margin:0 0 4px">點一筆可以看當時的答案。</p>
 <ul class="hist" id="hist"></ul>
-</div>
+</div></details>
 </section>
 
 <section id="pForm" class="hide fade">
@@ -192,6 +206,11 @@ button.red{background:var(--r)}
 <p class="why" id="alarmWhy"></p>
 <p style="margin:0">您選的情形需要盡快就醫。就醫時請告知「我正在接受癌症治療」。</p>
 <div class="row2"><button type="button" class="red" id="bEnd">結束填寫，看就醫提醒</button><button type="button" class="ghost" id="bGoOn">我已了解，繼續填寫</button></div>
+</div></div>
+<div id="redoDlg" class="alarm redo hide" role="alertdialog" aria-modal="true" aria-labelledby="redoT"><div class="box">
+<h2 id="redoT">確定要回到登入頁？</h2>
+<p style="margin:0">已填的答案會清除，需要重新填寫。</p>
+<div class="row2"><button type="button" id="bRedoYes">是，重新輸入</button><button type="button" class="ghost" id="bRedoNo">取消，繼續填寫</button></div>
 </div></div>
 <button type="button" id="toTop" class="hide" aria-label="回到頂端">↑ 回到頂端</button>
 
@@ -258,16 +277,39 @@ function onScroll(){$('toTop').classList.toggle('hide',window.scrollY<500||$('pF
 window.addEventListener('scroll',onScroll,{passive:true});
 $('toTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('fLogin').addEventListener('submit',async e=>{
- e.preventDefault();const m=$('mrn').value.trim().toUpperCase();
- if(!/^[A-Z]\d{6}$/.test(m)){$('eLogin').textContent='請輸入正確的病歷號（1 個英文字母加 6 位數字）。';return}
+ e.preventDefault();const m=$('mrn').value.replace(/\s/g,'').toUpperCase();$('mrn').value=m;
+ const kind=idKind(m);
+ if(kind==='bad'){$('eLogin').textContent='格式不正確。身分證字號是 1 個英文字母加 9 個數字；病歷號是 1 個英文字母加 6 個數字。';$('mrn').focus();return}
+ if(kind==='badsum'){$('eLogin').textContent='身分證字號檢查碼不符，請再確認一次。';$('mrn').focus();return}
  if(!API){$('eLogin').textContent='系統尚未設定，請洽管理者。';return}
- $('eLogin').textContent='';const b=$('bLogin');b.disabled=true;b.textContent='確認中…';
+ $('eLogin').textContent='';const b=$('bLogin');
+ if(kind==='id'){ // 測試版：身分證只檢查格式，不送到伺服器比對（等院內系統串接）
+  me={mrn:'',cm:'',idMask:m.slice(0,3)+'****'+m.slice(-3)};
+  $('whoBox').innerHTML=whoHtml();step(1);return}
+ b.disabled=true;b.textContent='確認中…';
  let p;try{const r=await fetch(API+'?action=lookup&mrn='+encodeURIComponent(m));p=await r.json();if(!p.ok)throw 0}catch(x){$('eLogin').textContent='目前無法連線，請稍後再試。';b.disabled=false;b.textContent='開始填寫';return}
  b.disabled=false;b.textContent='開始填寫';me={mrn:m,cm:p.managed?p.cm:''};
- $('whoBox').innerHTML=me.cm?`<div class="who">病歷號 ${esc(m)}<b>您的負責個管師：${esc(me.cm)}</b></div>`:`<div class="who">病歷號 ${esc(m)}</div>`;
+ $('whoBox').innerHTML=whoHtml();
  if(me.cm){b.disabled=true;b.textContent='確認中…';const recs=await loadHist(m);b.disabled=false;b.textContent='開始填寫';if(recs.length){showHist(recs);return}}
  step(1);
 });
+const LC='ABCDEFGHJKLMNPQRSTUVXYWZIO'; // 依序對應 10～35
+function idKind(v){
+ if(/^[A-Z]\d{6}$/.test(v))return 'mrn';
+ if(!/^[A-Z][12890ABCD]\d{8}$/.test(v)||/^[A-Z][0]/.test(v))return 'bad';
+ const n=LC.indexOf(v[0])+10;const c2=v[1];const d1=/\d/.test(c2)?+c2:(LC.indexOf(c2)+10)%10;
+ if(/\d/.test(c2)&&!/[1289]/.test(c2))return 'bad';
+ const ds=v.slice(2).split('').map(Number);
+ let sum=Math.floor(n/10)+(n%10)*9+d1*8;[7,6,5,4,3,2,1].forEach((w,k)=>sum+=ds[k]*w);sum+=ds[7];
+ return sum%10===0?'id':'badsum';
+}
+function whoHtml(){const who=me.idMask?`身分證字號 ${esc(me.idMask)}`:`病歷號 ${esc(me.mrn)}`;return `<div class="who who2"><div>${who}${me.cm?`<b>您的負責個管師：${esc(me.cm)}</b>`:''}</div><button type="button" class="ghost redoBtn" data-redo>輸入錯誤，重新輸入</button></div>`}
+function anyFilled(){if(painSet||$('temp').value||$('last').value)return true;return !!document.querySelector('#fSx input:checked')}
+function resetAll(){$('fSx').reset();painSet=false;alarmSeen=new Set();cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));$('histBox').open=false;refresh()}
+function goLogin(){resetAll();me=null;step(0);$('mrn').focus();$('mrn').select()}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-redo]'))return;if(!$('pForm').classList.contains('hide')&&anyFilled()){$('redoDlg').classList.remove('hide');$('bRedoNo').focus()}else goLogin()});
+$('bRedoYes').addEventListener('click',()=>{$('redoDlg').classList.add('hide');goLogin()});
+$('bRedoNo').addEventListener('click',()=>$('redoDlg').classList.add('hide'));
 async function loadHist(m){try{const r=await fetch(API+'?action=history&mrn='+encodeURIComponent(m));const j=await r.json();return j.ok&&Array.isArray(j.records)?j.records:[]}catch(x){return []}}
 const p2=n=>String(n).padStart(2,'0');
 function fmtTime(v){const d=new Date(v);return isNaN(d)?String(v):`${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`}
@@ -368,7 +410,7 @@ function render(ans,rf,t,tx,drugs){
  return {light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
 }
 $('retry').addEventListener('click',send);
-$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;alarmSeen=new Set();cur=null;$('pv').textContent='未選';$('odWrap').classList.add('hide');$('drugWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));document.querySelectorAll('.col').forEach(x=>x.classList.remove('col'));refresh();step(0)});
+$('again').addEventListener('click',()=>{resetAll();step(0)});
 }
 </script>
 </body>
