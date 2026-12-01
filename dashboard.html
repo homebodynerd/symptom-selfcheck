@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>症狀回報儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical work tool, calm, nothing decorative
+   IDEA: a ward handover board: red pinned at top, yellow queue, green just a count
+   PICTURE: the dashboard itself, working, with filter and record dialog
+   COLOUR and TYPE: white, ink, teal for controls, red/amber/green only for lights; Noto Sans TC
+   LAYOUT: top bar with filter, light counts row, red then yellow tables, green summary; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f9,#0f1719);--card:light-dark(#ffffff,#16222a);--ink:light-dark(#14212a,#e6eef0);--mute:light-dark(#56656f,#9fb0b7);--line:light-dark(#dbe2e6,#2a383d);--teal:light-dark(#0b6e73,#5cc3c8);--r:#c62828;--rb:light-dark(#fdecec,#3a1c1c);--y:#b37a00;--yb:light-dark(#fff6dc,#33290f);--g:#2e7d32;--gb:light-dark(#e9f5ea,#17301a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
+h1{font-size:22px;margin:0;flex:1 1 220px}
+label{font-size:14px;color:var(--mute)}
+select,input,textarea{font:16px "Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.sample{font-size:13px;color:var(--mute);margin:14px 0 0}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.cnt{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:var(--card)}
+.cnt b{display:block;font-size:clamp(28px,5vw,40px);line-height:1.1}
+.cnt span{font-size:14px;color:var(--mute)}
+.cnt.r{border-color:var(--r);background:var(--rb)}.cnt.r b{color:var(--r)}
+.cnt.y{border-color:var(--y);background:var(--yb)}.cnt.y b{color:var(--y)}
+.cnt.g{border-color:var(--g);background:var(--gb)}.cnt.g b{color:var(--g)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+section h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+section p.hint{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:start;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.t{white-space:nowrap}
+.late{color:var(--r);font-weight:700;white-space:nowrap}
+.ok{color:var(--g);white-space:nowrap}
+button{font:15px "Noto Sans TC",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--teal)}
+.empty{padding:16px;text-align:center;color:var(--mute)}
+details summary{cursor:pointer;color:var(--teal);min-height:44px;display:flex;align-items:center}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog h3{margin:0 0 4px}
+.field{display:grid;gap:4px;margin:12px 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:44px;color:var(--ink);font-size:15px}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.auto{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.counts{gap:8px}.cnt{padding:10px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute);font-size:13px}.stack td:last-child{padding-inline-start:0}.stack td:last-child::before{content:none}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:f .9s ease}@keyframes f{from{background:var(--gb)}to{background:transparent}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>症狀回報儀表板</h1>
+<div><label for="cm">個管師</label><br><select id="cm"><option value="">全部</option></select></div>
+<div><br><button class="ghost" id="reload" type="button">重新整理</button></div>
+</div></header>
+<div class="wrap">
+<p class="sample" id="stamp">載入中…</p>
+<p class="sample" id="err" style="color:var(--r)"></p>
+<div class="counts">
+<div class="cnt r"><span>紅燈・待確認</span><b id="nr">0</b><span>一定要處理</span></div>
+<div class="cnt y"><span>黃燈・待聯絡</span><b id="ny">0</b><span>依回報時間排序</span></div>
+<div class="cnt g"><span>綠燈・近 7 天</span><b id="ng">0</b><span>只看筆數</span></div>
+</div>
+<section>
+<h2><span class="dot" style="background:var(--r)"></span>紅燈：一定要處理</h2>
+<p class="hint">病人端已顯示「請立即就醫」。按「確認並記錄」填寫聯絡方式與處置後才會關閉。</p>
+<table class="stack"><thead><tr><th>病歷號</th><th>癌別</th><th>個管師</th><th>回報時間</th><th>觸發項目</th><th>經過時間</th><th></th></tr></thead><tbody id="tr"></tbody></table>
+</section>
+<section>
+<h2><span class="dot" style="background:var(--y)"></span>黃燈：需聯絡</h2>
+<p class="hint">依回報時間排序，最早的在上面。</p>
+<table class="stack"><thead><tr><th>病歷號</th><th>癌別</th><th>個管師</th><th>回報時間</th><th>觸發項目</th><th>經過時間</th><th></th></tr></thead><tbody id="ty"></tbody></table>
+</section>
+<section>
+<h2><span class="dot" style="background:var(--g)"></span>綠燈：近 7 天 <span id="ng2">0</span> 筆</h2>
+<p class="hint">不需逐筆查看。</p>
+<details><summary>展開清單</summary>
+<table class="stack"><thead><tr><th>病歷號</th><th>癌別</th><th>個管師</th><th>回報時間</th></tr></thead><tbody id="tg"></tbody></table>
+</details>
+</section>
+<section>
+<h2>已處理紀錄</h2>
+<p class="hint">最近 30 筆，也存在 Google Sheet 的「處理紀錄」分頁。</p>
+<table class="stack"><thead><tr><th>病歷號</th><th>燈號</th><th>處理人</th><th>處理時間</th><th>聯絡方式</th><th>處置</th></tr></thead><tbody id="td"></tbody></table>
+</section>
+</div>
+
+<dialog id="dlg"><form id="f" method="dialog">
+<h3>確認並記錄</h3>
+<div class="auto" id="who"></div>
+<div class="field"><label for="by">處理人</label><select id="by"></select></div>
+<div class="field"><span>聯絡方式</span><div class="opts" id="o1"></div></div>
+<div class="field"><span>處置</span><div class="opts" id="o2"></div></div>
+<div class="field"><label for="memo">備註</label><textarea id="memo" rows="2"></textarea></div>
+<p class="auto">處理時間由系統自動帶入。</p>
+<p class="auto" id="ferr" style="color:var(--r)"></p>
+<div class="row"><button type="button" class="ghost" id="cancel">取消</button><button type="submit" id="save">儲存</button></div>
+</form></dialog>
+<script src="config.js"></script>
+<script>
+{
+const API=(window.APP_CONFIG||{}).API_URL||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const sel=$('cm');let DATA={reports:[],handled:[],cms:[]};let cur=null;
+try{sel.value=localStorage.getItem('cm')||''}catch(x){}
+const fmt=iso=>{const d=new Date(iso);return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const ago=iso=>{const m=Math.floor((Date.now()-new Date(iso))/60000);if(m<60)return m+' 分鐘';const h=Math.floor(m/60);if(h<48)return h+' 小時';return Math.floor(h/24)+' 天'};
+async function load(){
+ if(!API){$('stamp').textContent='尚未設定 API 網址，請依設定說明填寫 config.js。';return}
+ $('err').textContent='';
+ try{const r=await fetch(API+'?action=dashboard');const j=await r.json();if(!j.ok)throw new Error(j.error);DATA=j;
+  const keep=sel.value;sel.innerHTML='<option value="">全部</option>'+j.cms.map(c=>`<option>${esc(c)}</option>`).join('');sel.value=j.cms.includes(keep)?keep:'';
+  $('stamp').textContent='資料更新時間：'+fmt(new Date().toISOString())+'（每 2 分鐘自動更新）';draw();
+ }catch(x){$('err').textContent='讀取資料失敗：'+(x.message||'網路連線問題')}
+}
+const row=d=>`<tr><td class="t">${esc(d['病歷號'])}</td><td>${esc(d['癌別'])}</td><td class="t">${esc(d['個管師'])}</td><td class="t">${esc(fmt(d['回報時間']))}</td><td>${esc(d['觸發項目'])}</td><td class="${d['燈號']==='紅燈'?'late':''}">${esc(ago(d['回報時間']))}</td><td><button data-id="${esc(d['回報編號'])}">確認並記錄</button></td></tr>`;
+const empty=n=>`<tr><td colspan="${n}" class="empty">目前沒有</td></tr>`;
+function draw(){
+ const f=sel.value,mine=DATA.reports.filter(d=>!f||d['個管師']===f);
+ const open=mine.filter(d=>d['狀態']==='待處理');
+ const by=(a,b)=>new Date(a['回報時間'])-new Date(b['回報時間']);
+ const r=open.filter(d=>d['燈號']==='紅燈').sort(by),y=open.filter(d=>d['燈號']==='黃燈').sort(by);
+ const wk=Date.now()-7*864e5,g=mine.filter(d=>d['燈號']==='綠燈'&&new Date(d['回報時間'])>=wk).sort((a,b)=>-by(a,b));
+ $('nr').textContent=r.length;$('ny').textContent=y.length;$('ng').textContent=g.length;$('ng2').textContent=g.length;
+ $('tr').innerHTML=r.length?r.map(row).join(''):empty(7);
+ $('ty').innerHTML=y.length?y.map(row).join(''):empty(7);
+ $('tg').innerHTML=g.length?g.map(d=>`<tr><td class="t">${esc(d['病歷號'])}</td><td>${esc(d['癌別'])}</td><td class="t">${esc(d['個管師'])}</td><td class="t">${esc(fmt(d['回報時間']))}</td></tr>`).join(''):empty(4);
+ const h=DATA.handled.filter(x=>!f||x['個管師']===f).sort((a,b)=>new Date(b['處理時間'])-new Date(a['處理時間'])).slice(0,30);
+ $('td').innerHTML=h.length?h.map(x=>`<tr><td class="t">${esc(x['病歷號'])}</td><td>${esc(x['燈號'])}</td><td class="t">${esc(x['處理人'])}</td><td class="t">${esc(fmt(x['處理時間']))}</td><td>${esc(x['聯絡方式'])}</td><td>${esc(x['處置'])}${x['備註']?'；'+esc(x['備註']):''}</td></tr>`).join(''):empty(6);
+}
+const o=(name,list)=>list.map((t,i)=>`<label><input type="radio" name="${name}" value="${t}" ${i===0?'checked':''}>${t}</label>`).join('');
+$('o1').innerHTML=o('how',['電話','門診','未聯絡上']);
+$('o2').innerHTML=o('act',['已請病人就醫','衛教','轉介醫師','其他']);
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;cur=DATA.reports.find(d=>d['回報編號']===b.dataset.id);if(!cur)return;
+ $('who').textContent=`${cur['病歷號']}｜${cur['燈號']}｜${cur['觸發項目']}`;
+ $('by').innerHTML=DATA.cms.map(c=>`<option ${c===(sel.value||cur['個管師'])?'selected':''}>${esc(c)}</option>`).join('');
+ $('memo').value='';$('ferr').textContent='';$('dlg').showModal()});
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('f').addEventListener('submit',async e=>{e.preventDefault();if(!cur)return;const fd=new FormData(e.target);const sv=$('save');sv.disabled=true;sv.textContent='儲存中…';
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'handle',id:cur['回報編號'],by:$('by').value,how:fd.get('how'),act:fd.get('act'),memo:$('memo').value.trim()})});const j=await r.json();if(!j.ok)throw new Error(j.error);$('dlg').close();await load()}
+ catch(x){$('ferr').textContent='儲存失敗：'+(x.message||'網路連線問題')+'，請再試一次。'}
+ sv.disabled=false;sv.textContent='儲存';});
+sel.addEventListener('change',()=>{try{localStorage.setItem('cm',sel.value)}catch(x){}draw()});
+$('reload').addEventListener('click',load);
+load();setInterval(load,120000);
+}
+</script>
+</body>
+</html>

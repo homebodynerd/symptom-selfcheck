@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>症狀自我評估</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle, clear, large type for patients and families
+   IDEA: a paper symptom diary card turned into a phone form
+   PICTURE: the form itself; the result card with one big light
+   COLOUR and TYPE: white, ink, calm teal for actions, red/amber/green only for results; Noto Sans TC 17px
+   LAYOUT: one narrow column, three steps, big tap targets */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8f8,#0f1719);--card:light-dark(#fff,#16222a);--ink:light-dark(#14212a,#e6eef0);--mute:light-dark(#4f5f69,#a2b3ba);--line:light-dark(#d5dee2,#2c3b40);--teal:light-dark(#0b6e73,#5cc3c8);--tealbg:light-dark(#e4f2f2,#173036);--r:#c62828;--rb:light-dark(#fdecec,#3a1c1c);--y:#9a6500;--yb:light-dark(#fff4d6,#33290f);--g:#2e7d32;--gb:light-dark(#e8f5e9,#17301a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.mock{font-size:13px;color:var(--mute);text-align:center;margin:0 0 10px}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps span{flex:1;text-align:center;font-size:14px;padding:6px 0;border-bottom:3px solid var(--line);color:var(--mute)}
+.steps span.on{border-color:var(--teal);color:var(--ink);font-weight:700}
+h1{font-size:28px;line-height:1.2;margin:4px 0 8px}
+h2{font-size:20px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.note{font-size:15px;color:var(--mute)}
+.warn{color:var(--r);font-weight:700}
+label.f{display:block;font-weight:700;margin-bottom:6px}
+input[type=text],input[type=number],input[type=date]{width:100%;font:18px "Noto Sans TC",system-ui,sans-serif;padding:10px 12px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+button{font:17px "Noto Sans TC",system-ui,sans-serif;font-weight:700;min-height:50px;width:100%;border-radius:12px;border:0;background:var(--teal);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.err{color:var(--r);font-size:15px;min-height:1.4em;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{width:auto;min-height:36px;padding:0 12px;font-size:15px;font-weight:500}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;min-height:48px}
+.opt input{width:22px;height:22px;margin-top:3px;flex:none;accent-color:var(--teal)}
+.opt:has(input:checked){border-color:var(--teal);background:var(--tealbg)}
+.q{scroll-margin-top:12px}
+.q.miss{border-color:var(--r)}
+.qn{font-size:14px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--teal);height:40px}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.pv{font-size:32px;font-weight:700;text-align:center}
+.who{background:var(--tealbg);border-radius:10px;padding:10px 12px;margin-top:10px}
+.light{border-radius:14px;padding:20px;margin-bottom:14px;border:2px solid}
+.light.g{background:var(--gb);border-color:var(--g)}.light.y{background:var(--yb);border-color:var(--y)}.light.r{background:var(--rb);border-color:var(--r)}
+.light .big{display:flex;align-items:center;gap:14px}
+.light .dot{width:56px;height:56px;border-radius:50%;flex:none}
+.g .dot{background:var(--g)}.y .dot{background:var(--y)}.r .dot{background:var(--r)}
+.light h1{margin:0}
+.light ul{margin:10px 0 0;padding-inline-start:22px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;border-radius:99px;padding:0 9px;margin-inline-end:6px;vertical-align:2px}
+.tag.g{background:var(--g)}.tag.y{background:var(--y)}.tag.r{background:var(--r)}
+details.edu{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px}
+details.edu summary{padding:14px 16px;font-weight:700;cursor:pointer;min-height:50px}
+details.edu .in{padding:0 16px 14px}
+.blk h3{font-size:16px;margin:12px 0 2px}
+.blk ul{margin:4px 0;padding-inline-start:22px}
+.src{font-size:13px;color:var(--mute)}
+.hide{display:none}
+@media(prefers-reduced-motion:no-preference){.fade{animation:fd .35s ease}@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="steps"><span id="s1" class="on">1 登入</span><span id="s2">2 填寫</span><span id="s3">3 結果</span></div>
+
+<section id="pLogin" class="fade">
+<h1>症狀自我評估</h1>
+<div class="card">
+<p>請依您<b>最近幾天</b>的感覺回答，大約 3 分鐘。</p>
+<p class="warn">如有緊急狀況，請不要等待，盡速就醫或前往急診。</p>
+<p class="note">本評估依院內衛教單張整理，僅供在家觀察參考，不能取代醫護人員的判斷。</p>
+</div>
+<form id="fLogin" class="card" novalidate>
+<label class="f" for="mrn">請輸入病歷號</label>
+<input id="mrn" type="text" autocomplete="off" inputmode="text" placeholder="例如 A999999">
+<div class="err" id="eLogin"></div>
+<button type="submit" id="bLogin">開始填寫</button>
+</form>
+</section>
+
+<section id="pForm" class="hide fade">
+<div id="whoBox"></div>
+<form id="fSx" novalidate>
+<div class="card">
+<h2>緊急狀況</h2>
+<p class="note">現在有沒有下列情形？（可複選）</p>
+<div id="rf"></div>
+</div>
+<div class="card">
+<h2>基本資料</h2>
+<label class="f" for="temp">現在量的體溫（°C）</label>
+<input id="temp" type="number" step="0.1" min="34" max="43" inputmode="decimal" placeholder="沒有量可以留空">
+<label class="f" for="last" style="margin-top:14px">最近一次治療日期</label>
+<input id="last" type="date">
+<p class="f" style="margin:14px 0 4px">目前的治療方式</p>
+<div id="tx"></div>
+<p class="f" style="margin:14px 0 4px">正在服用的口服抗癌藥（可複選）</p>
+<div id="drug"></div>
+</div>
+<h2 style="margin-top:20px">症狀自我檢查</h2>
+<p class="note">每一題請選最接近您現在情形的一項。</p>
+<div id="qs"></div>
+<div class="err" id="eForm"></div>
+<button type="submit" id="bSx">送出，看結果</button>
+</form>
+</section>
+
+<section id="pResult" class="hide fade">
+<div id="sendErr" class="card hide" style="border-color:var(--r)"><p class="warn" style="margin-top:0">網路連線不穩，資料沒有成功送出。</p><button type="button" id="retry">再試一次</button></div>
+<div id="res"></div>
+<button class="ghost" id="again" type="button">重新填寫</button>
+</section>
+</div>
+
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script>
+{
+const D=window.CONTENT;const API=(window.APP_CONFIG||{}).API_URL||'';
+const TX=['化學治療','標靶治療','免疫治療','兩種以上合併','不確定'];
+const L={'綠':1,'黃':2,'紅':3};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+let me=null;
+function step(n){['pLogin','pForm','pResult'].forEach((p,i)=>$(p).classList.toggle('hide',i!==n));['s1','s2','s3'].forEach((s,i)=>$(s).classList.toggle('on',i===n));window.scrollTo(0,0)}
+$('rf').innerHTML=D.REDFLAGS.map((t,i)=>`<label class="opt"><input type="checkbox" name="rf" value="${i}">${esc(t)}</label>`).join('')+`<label class="opt"><input type="checkbox" name="rfnone" id="rfnone">以上都沒有</label>`;
+$('tx').innerHTML=TX.map((t,i)=>`<label class="opt"><input type="radio" name="tx" value="${i}">${t}</label>`).join('');
+$('drug').innerHTML=D.DRUGS.map(([k,n])=>`<label class="opt"><input type="checkbox" name="drug" value="${k}">${esc(n)}</label>`).join('')+`<label class="opt"><input type="checkbox" name="drug" value="none">沒有服用</label><label class="opt"><input type="checkbox" name="drug" value="unsure">不確定</label>`;
+$('qs').innerHTML=D.QUESTIONS.map(([id,label,opts],i)=>{
+ if(id==='q_pain') return `<div class="card q" id="w_${id}"><div class="qn">第 ${i+1} 題</div><h2>疼痛</h2><p class="note">0 分是不痛，10 分是最痛。請拉到最接近的分數。</p><div class="pv" id="pv">未選</div><input type="range" min="0" max="10" step="1" value="0" id="pain" aria-label="疼痛分數"><div class="scale"><span>0 不痛</span><span>5</span><span>10 劇痛</span></div><button type="button" class="ghost" id="nopain" style="margin-top:10px">沒有疼痛（0 分）</button></div>`;
+ return `<fieldset class="card q" id="w_${id}" style="margin-inline:0"><legend class="qn">第 ${i+1} 題</legend><h2>${esc(label)}</h2>${opts.map(([s,,t])=>`<label class="opt"><input type="radio" name="${id}" value="${s}">${esc(t)}</label>`).join('')}${id==='q_other'?'<div id="odWrap" class="hide" style="margin-top:8px"><label class="f" for="od">請簡單描述是什麼不舒服</label><input id="od" type="text" maxlength="200"></div>':''}</fieldset>`;
+}).join('');
+let painSet=false;
+$('pain').addEventListener('input',e=>{painSet=true;$('pv').textContent=e.target.value+' 分'});
+$('nopain').addEventListener('click',()=>{$('pain').value=0;painSet=true;$('pv').textContent='0 分';$('w_q_pain').classList.remove('miss')});
+$('pain').addEventListener('input',()=>$('w_q_pain').classList.remove('miss'));
+document.addEventListener('change',e=>{
+ if(e.target.id==='rfnone'&&e.target.checked) document.querySelectorAll('input[name=rf]').forEach(x=>x.checked=false);
+ if(e.target.name==='rf'&&e.target.checked) $('rfnone').checked=false;
+ if(e.target.name==='drug'&&e.target.checked){const ex=['none','unsure'];if(ex.includes(e.target.value))document.querySelectorAll('input[name=drug]').forEach(x=>{if(x!==e.target)x.checked=false});else document.querySelectorAll('input[name=drug]').forEach(x=>{if(ex.includes(x.value))x.checked=false})}
+ const w=e.target.closest('.q');if(w)w.classList.remove('miss');
+ if(e.target.name==='q_other')$('odWrap').classList.toggle('hide',e.target.value==='0');
+});
+$('fLogin').addEventListener('submit',async e=>{
+ e.preventDefault();const m=$('mrn').value.trim().toUpperCase();
+ if(!/^[A-Z]\d{6}$/.test(m)){$('eLogin').textContent='請輸入正確的病歷號（1 個英文字母加 6 位數字）。';return}
+ if(!API){$('eLogin').textContent='系統尚未設定，請洽管理者。';return}
+ $('eLogin').textContent='';const b=$('bLogin');b.disabled=true;b.textContent='確認中…';
+ let p;try{const r=await fetch(API+'?action=lookup&mrn='+encodeURIComponent(m));p=await r.json();if(!p.ok)throw 0}catch(x){$('eLogin').textContent='目前無法連線，請稍後再試。';b.disabled=false;b.textContent='開始填寫';return}
+ b.disabled=false;b.textContent='開始填寫';me={mrn:m,cm:p.managed?p.cm:''};
+ $('whoBox').innerHTML=me.cm?`<div class="who">病歷號 ${esc(m)}｜您的負責個管師：<b>${esc(me.cm)}</b></div>`:`<div class="who">病歷號 ${esc(m)}</div>`;
+ step(1);
+});
+function painScore(v){return v===0?0:v<=3?1:v<=6?2:3}
+$('fSx').addEventListener('submit',e=>{
+ e.preventDefault();
+ const fd=new FormData(e.target);let firstMiss=null;const ans={};
+ D.QUESTIONS.forEach(([id])=>{
+  let v;if(id==='q_pain'){v=painSet?painScore(+$('pain').value):null}else{v=fd.get(id);v=v===null?null:+v}
+  if(v===null){const w=$('w_'+id);w.classList.add('miss');firstMiss=firstMiss||w}else ans[id]=v;
+ });
+ if(firstMiss){$('eForm').textContent='還有題目沒有回答，請完成標紅框的題目。';firstMiss.scrollIntoView({behavior:'smooth'});return}
+ $('eForm').textContent='';
+ const rf=fd.getAll('rf').map(Number),t=parseFloat($('temp').value),tx=fd.get('tx'),drugs=fd.getAll('drug').filter(x=>x!=='none'&&x!=='unsure');
+ const R=render(ans,rf,t,tx===null?null:+tx,drugs);step(2);
+ if(me.cm){last={action:'submit',mrn:me.mrn,light:R.light,triggers:R.triggers,temp:isNaN(t)?'':t.toFixed(1),redflags:rf.map(i=>D.REDFLAGS[i]).join('；'),tx:tx===null?'':TX[+tx],last:$('last').value,drugs:fd.getAll('drug').map(k=>k==='none'?'沒有服用':k==='unsure'?'不確定':D.DRUGS.find(d=>d[0]===k)[1]).join('、'),pain:painSet?+$('pain').value:'',otherDesc:ans.q_other?$('od').value.trim():'',scores:ans,version:D.VERSION};send()}
+});
+let last=null;
+async function send(){
+ const box=$('sendErr');box.classList.add('hide');
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(last)});const j=await r.json();if(!j.ok)throw 0}
+ catch(x){box.classList.remove('hide')}
+}
+function eduList(ids,score,tx){
+ const out=[];
+ ids.forEach(x=>{
+  if(x==='NOEDU'){out.push(null);return}
+  if(x.endsWith('*')){if(score<2)return;x=x.slice(0,-1)}
+  if(x.includes('#')){const[a,t]=x.split('#');const chemo=tx===null||tx===0||tx===3||tx===4,target=tx===null||tx===1||tx===3||tx===4;if(t==='chemo'&&!chemo)return;if(t==='target'&&!target)return;x=a}
+  out.push(x);
+ });return out;
+}
+function block(id){const[s,p,title,bul]=D.EDU[id];return `<div class="blk"><h3>${esc(title)}</h3><ul>${bul.map(b=>`<li>${esc(b)}</li>`).join('')}</ul><div class="src">出處：${esc(D.SRC[s])}，第 ${esc(p)} 頁</div></div>`}
+function render(ans,rf,t,tx,drugs){
+ let worst=0;const hits=[];
+ D.QUESTIONS.forEach(([id,label,opts,edus])=>{const s=ans[id];if(!s)return;const o=opts.find(x=>x[0]===s);const lv=L[o[1]]||0;worst=Math.max(worst,lv);hits.push({id,label,s,lv,text:o[2],edus})});
+ const fever=!isNaN(t)&&t>=38;if(fever)worst=3;if(rf.length)worst=3;
+ const cls=['g','g','y','r'][worst],name=['','綠燈','黃燈','紅燈'][worst];
+ let msg='';
+ if(worst===0)msg=`<div class="light g"><div class="big"><div class="dot"></div><h1>目前沒有回報不舒服</h1></div><p>請持續觀察，有新的症狀時再填寫一次。</p></div>`;
+ else{
+  const why=[];if(rf.length)rf.forEach(i=>why.push(`<li><span class="tag r">紅</span>${esc(D.REDFLAGS[i])}</li>`));if(fever)why.push(`<li><span class="tag r">紅</span>體溫 ${t.toFixed(1)}°C</li>`);
+  hits.slice().sort((a,b)=>b.lv-a.lv).forEach(h=>why.push(`<li><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}：${esc(h.text)}</li>`));
+  const head=worst===3?(rf.length?'請立即撥打 119 或前往急診':'請立即就醫'):worst===2?'回門診時請告知醫師':'可以先依下方衛教在家照護';
+  msg=`<div class="light ${cls}"><div class="big"><div class="dot" aria-hidden="true"></div><div><div class="note">您的結果：${name}</div><h1>${head}</h1></div></div>${worst===3?'<p>就醫時請主動告知：「我正在接受癌症治療」，並攜帶目前使用的藥物清單。</p>':''}<ul>${why.join('')}</ul></div>`;
+ }
+ const sent='';
+ let edu='';const seen=new Set();
+ const list=hits.slice().sort((a,b)=>b.lv-a.lv);
+ if(fever&&!ans.q_fever)list.unshift({id:'q_fever',label:'發燒',lv:3,s:3,edus:['E_wbc','E_wbc_er']});
+ list.forEach(h=>{
+  const ids=eduList(h.edus,h.s,tx);const parts=ids.map(x=>{if(x===null)return '<p>單張沒有這項症狀的照護內容，其他照護請洽醫護人員。</p>';if(seen.has(x))return '';seen.add(x);return block(x)}).join('');
+  if(!parts.trim())return;
+  edu+=`<details class="edu" ${h.lv>=2?'open':''}><summary><span class="tag ${['','g','y','r'][h.lv]}">${['','綠','黃','紅'][h.lv]}</span>${esc(h.label)}</summary><div class="in">${parts}</div></details>`;
+ });
+ drugs.forEach(k=>{const[p,bul]=D.DRUG_EDU[k];const n=D.DRUGS.find(d=>d[0]===k)[1];edu+=`<details class="edu"><summary>用藥指導：${esc(n)}</summary><div class="in"><div class="blk"><ul>${bul.map(b=>`<li>${esc(b)}</li>`).join('')}</ul><div class="src">出處：${esc(D.SRC[k])}，第 ${esc(p)} 頁</div></div></div></details>`});
+ const trig=[];rf.forEach(i=>trig.push('緊急：'+D.REDFLAGS[i]));if(fever)trig.push('體溫 '+t.toFixed(1));hits.filter(h=>h.lv>=2).sort((a,b)=>b.lv-a.lv).forEach(h=>trig.push(h.label.replace('（0～10 分）','')+' '+h.s+' 級'));
+ const ret={light:['無','綠燈','黃燈','紅燈'][worst],triggers:trig.join('、')};
+ $('res').innerHTML=msg+sent+(edu?`<h2>給您的衛教</h2>${edu}`:'')+`<p class="note">本評估僅供在家觀察參考，不能取代醫護人員的判斷。</p>`;
+ return ret;
+}
+$('retry').addEventListener('click',send);
+$('again').addEventListener('click',()=>{$('fSx').reset();painSet=false;$('pv').textContent='未選';$('odWrap').classList.add('hide');document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));step(0)});
+}
+</script>
+</body>
+</html>
