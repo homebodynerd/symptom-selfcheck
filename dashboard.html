@@ -116,7 +116,7 @@ details.spec li{margin:4px 0}
 <header><div class="wrap">
  <div>
   <h1>症狀回報儀表板｜個管後台</h1>
-  <p>紅燈一定要處理・黃燈需聯絡・綠燈看數量；點「確認並記錄」開啟回報內容與處理紀錄</p>
+  <p>紅燈一定要處理・黃燈需聯絡・綠燈看數量；點「確認並處理」開啟回報內容與處理紀錄</p>
  </div>
  <div class="act">
   <label>使用者<select id="me"><option value="">請選擇</option></select></label>
@@ -236,7 +236,7 @@ function render(){
   list.sort(byTime);
   h+=`<p class="hint">${tab==='red'?'病人端已顯示「請立即前往急診」。紅燈超過 4 小時以紅字標示。':'依回報時間排序，最早的在上面。'}</p>`;
   h+=table(['燈號','病人','癌別','個管師','處方','回報時間','觸發項目','狀態',''],list.map(i=>{const late=i.light==='r'&&Date.now()-(toD(i.time)||0)>4*H;const tr=i.trig.startsWith('（未填完）')?`<b class="over">（未填完）</b>${esc(i.trig.slice(5))}`:esc(i.trig);
-   return `<tr><td class="nw">${lightCell(i)}</td><td>${ptCell(i)}</td><td class="nw">${esc(i.ca)}</td><td class="nw">${esc(i.cm)}</td><td>${rxCell(i)}</td><td class="nw">${fmt(i.time)}<div class="sub ${late?'over':''}">經過 ${ago(i.time)}</div></td><td>${tr}</td><td>${pill(i)}${i.status==='saved'&&i.lastSave?`<div class="sub nw">${esc(i.lastSave['處理個管師']||'')}</div>`:''}</td><td><button type="button" class="go" data-open="${esc(i.id)}">確認並記錄</button></td></tr>`}));
+   return `<tr><td class="nw">${lightCell(i)}</td><td>${ptCell(i)}</td><td class="nw">${esc(i.ca)}</td><td class="nw">${esc(i.cm)}</td><td>${rxCell(i)}</td><td class="nw">${fmt(i.time)}<div class="sub ${late?'over':''}">經過 ${ago(i.time)}</div></td><td>${tr}</td><td>${pill(i)}${i.status==='saved'&&i.lastSave?`<div class="sub nw">${esc(i.lastSave['處理個管師']||'')}</div>`:''}</td><td><button type="button" class="go" data-open="${esc(i.id)}">確認並處理</button></td></tr>`}));
  }else if(tab==='grn'){
   list.sort((a,b)=>-byTime(a,b));
   h+=`<p class="hint">綠燈不需逐筆處理。${list.length?`<button type="button" class="link" id="ackAll">全部標記已閱（${list.length} 筆）</button>`:''}</p>`;
